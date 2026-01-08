@@ -451,4 +451,3 @@ const SneakerOutfitMatcher = () => {
 
 export default SneakerOutfitMatcher;
 
-
