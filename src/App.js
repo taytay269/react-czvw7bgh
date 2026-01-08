@@ -48,77 +48,177 @@ const SneakerOutfitMatcher = () => {
     });
   };
 
-  const generateOutfitSuggestions = () => {
-    return [
-      {
-        category: 'Top',
-        items: [
-          { 
-            name: 'White T-Shirt', 
-            reason: 'Classic neutral that lets your sneakers pop',
-            color: 'White',
-            image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Black Hoodie', 
-            reason: 'Streetwear staple that works with any sneaker',
-            color: 'Black',
-            image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Oversized Tee', 
-            reason: 'Relaxed fit that balances chunky sneakers',
-            color: 'Gray',
-            image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop'
-          }
-        ]
-      },
-      {
-        category: 'Bottom',
-        items: [
-          { 
-            name: 'Black Joggers', 
-            reason: 'Comfortable and puts focus on the shoes',
-            color: 'Black',
-            image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Light Wash Denim', 
-            reason: 'Versatile and balances bold sneakers',
-            color: 'Light Blue',
-            image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Cargo Pants', 
-            reason: 'Trendy streetwear look',
-            color: 'Olive/Tan',
-            image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop&sat=-100'
-          }
-        ]
-      },
-      {
-        category: 'Outerwear',
-        items: [
-          { 
-            name: 'Bomber Jacket', 
-            reason: 'Adds layers without competing with sneakers',
-            color: 'Black/Navy',
-            image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Denim Jacket', 
-            reason: 'Casual and complements most colorways',
-            color: 'Blue Denim',
-            image: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=400&h=400&fit=crop'
-          },
-          { 
-            name: 'Track Jacket', 
-            reason: 'Sporty vibe that matches sneaker aesthetic',
-            color: 'Black/White',
-            image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop'
-          }
-        ]
+  const generateOutfitSuggestions = (colors) => {
+    // Helper function to determine if a color is light or dark
+    const isLightColor = (rgbString) => {
+      const rgb = rgbString.match(/\d+/g).map(Number);
+      const brightness = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
+      return brightness > 155;
+    };
+
+    // Helper function to get color name from RGB
+    const getColorName = (rgbString) => {
+      const rgb = rgbString.match(/\d+/g).map(Number);
+      const [r, g, b] = rgb;
+      
+      // Determine color family
+      if (r > 200 && g > 200 && b > 200) return { name: 'White', hex: '#FFFFFF' };
+      if (r < 50 && g < 50 && b < 50) return { name: 'Black', hex: '#000000' };
+      if (r > 150 && g < 100 && b < 100) return { name: 'Red', hex: `rgb(${r},${g},${b})` };
+      if (r > 200 && g > 150 && b < 150) return { name: 'Pink', hex: `rgb(${r},${g},${b})` };
+      if (r < 100 && g < 100 && b > 150) return { name: 'Blue', hex: `rgb(${r},${g},${b})` };
+      if (r < 150 && g > 150 && b < 100) return { name: 'Green', hex: `rgb(${r},${g},${b})` };
+      if (r > 150 && g > 100 && b < 100) return { name: 'Orange', hex: `rgb(${r},${g},${b})` };
+      if (r > 150 && g > 150 && b < 100) return { name: 'Yellow', hex: `rgb(${r},${g},${b})` };
+      if (r > 100 && g < 100 && b > 100) return { name: 'Purple', hex: `rgb(${r},${g},${b})` };
+      if (r > 100 && g > 80 && b < 80) return { name: 'Brown', hex: `rgb(${r},${g},${b})` };
+      if (Math.abs(r - g) < 30 && Math.abs(g - b) < 30) {
+        if (r > 150) return { name: 'Light Gray', hex: `rgb(${r},${g},${b})` };
+        if (r > 80) return { name: 'Gray', hex: `rgb(${r},${g},${b})` };
+        return { name: 'Dark Gray', hex: `rgb(${r},${g},${b})` };
       }
+      return { name: 'Neutral', hex: `rgb(${r},${g},${b})` };
+    };
+
+    // Get primary colors from sneaker
+    const primaryColor = getColorName(colors[0]);
+    const accentColor = colors[1] ? getColorName(colors[1]) : primaryColor;
+    const hasLightColors = colors.some(c => isLightColor(c));
+    const hasDarkColors = colors.some(c => !isLightColor(c));
+
+    // Build dynamic outfit suggestions
+    const topSuggestions = [];
+    const bottomSuggestions = [];
+    const outerwearSuggestions = [];
+
+    // TOPS - always include neutrals + accent colors
+    topSuggestions.push({
+      name: 'White T-Shirt',
+      reason: 'Clean neutral that makes your sneakers the focus',
+      color: 'White',
+      image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop'
+    });
+
+    topSuggestions.push({
+      name: 'Black Hoodie',
+      reason: 'Classic streetwear staple that works with any sneaker',
+      color: 'Black',
+      image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop'
+    });
+
+    // Add color-coordinated top based on sneaker colors
+    if (primaryColor.name.includes('Blue')) {
+      topSuggestions.push({
+        name: 'Navy Blue Tee',
+        reason: `Matches the ${primaryColor.name.toLowerCase()} tones in your sneakers`,
+        color: 'Navy Blue',
+        image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop'
+      });
+    } else if (primaryColor.name.includes('Red') || primaryColor.name.includes('Pink')) {
+      topSuggestions.push({
+        name: 'Light Pink Tee',
+        reason: `Coordinates with the ${primaryColor.name.toLowerCase()} accents`,
+        color: 'Light Pink',
+        image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop'
+      });
+    } else if (primaryColor.name.includes('Green') || primaryColor.name.includes('Brown')) {
+      topSuggestions.push({
+        name: 'Olive Tee',
+        reason: `Complements the earth tones in your kicks`,
+        color: 'Olive/Tan',
+        image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop'
+      });
+    } else {
+      topSuggestions.push({
+        name: 'Gray Oversized Tee',
+        reason: 'Neutral tone that balances your sneaker colors',
+        color: 'Gray',
+        image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop'
+      });
+    }
+
+    // BOTTOMS - vary based on shoe brightness
+    if (hasLightColors) {
+      bottomSuggestions.push({
+        name: 'Light Wash Denim',
+        reason: 'Light tones complement your sneakers without competing',
+        color: 'Light Blue',
+        image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=400&fit=crop'
+      });
+      bottomSuggestions.push({
+        name: 'Khaki Chinos',
+        reason: 'Neutral earth tone that lets light sneakers shine',
+        color: 'Tan/Khaki',
+        image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop&sat=-100'
+      });
+    } else {
+      bottomSuggestions.push({
+        name: 'Black Joggers',
+        reason: 'Dark bottoms create contrast with your sneakers',
+        color: 'Black',
+        image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop'
+      });
+      bottomSuggestions.push({
+        name: 'Dark Denim',
+        reason: 'Classic look that grounds bold sneakers',
+        color: 'Dark Blue',
+        image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=400&fit=crop'
+      });
+    }
+
+    // Always add cargo pants as versatile option
+    bottomSuggestions.push({
+      name: 'Cargo Pants',
+      reason: 'Trendy streetwear look that works with any kicks',
+      color: 'Olive/Black',
+      image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop&sat=-100'
+    });
+
+    // OUTERWEAR - based on color coordination
+    if (primaryColor.name.includes('Blue') || accentColor.name.includes('Blue')) {
+      outerwearSuggestions.push({
+        name: 'Denim Jacket',
+        reason: `Blue denim coordinates perfectly with your ${primaryColor.name.toLowerCase()} sneakers`,
+        color: 'Blue Denim',
+        image: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=400&h=400&fit=crop'
+      });
+    } else {
+      outerwearSuggestions.push({
+        name: 'Black Bomber',
+        reason: 'Versatile layer that works with any sneaker color',
+        color: 'Black',
+        image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop'
+      });
+    }
+
+    outerwearSuggestions.push({
+      name: 'Track Jacket',
+      reason: 'Sporty vibe matches the athletic aesthetic of your kicks',
+      color: 'Black/Navy',
+      image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop'
+    });
+
+    // Add colored jacket if there's a strong accent color
+    if (accentColor.name !== 'Black' && accentColor.name !== 'White') {
+      outerwearSuggestions.push({
+        name: 'Windbreaker',
+        reason: `Accent color picks up the ${accentColor.name.toLowerCase()} in your sneakers`,
+        color: accentColor.name,
+        image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop'
+      });
+    } else {
+      outerwearSuggestions.push({
+        name: 'Gray Hoodie',
+        reason: 'Neutral layer that lets your sneakers stand out',
+        color: 'Gray',
+        image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop'
+      });
+    }
+
+    return [
+      { category: 'Top', items: topSuggestions },
+      { category: 'Bottom', items: bottomSuggestions },
+      { category: 'Outerwear', items: outerwearSuggestions }
     ];
   };
 
@@ -134,7 +234,7 @@ const SneakerOutfitMatcher = () => {
         const colors = await extractColors(imageUrl);
         setDominantColors(colors);
         
-        const suggestions = generateOutfitSuggestions();
+        const suggestions = generateOutfitSuggestions(colors);
         setOutfitSuggestions(suggestions);
         setLoading(false);
       };
